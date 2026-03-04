@@ -2,14 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { 
   CheckCircle2, 
   Circle, 
-  BookOpen, 
-  Layout, 
   Rocket, 
-  ChevronRight, 
   Trophy,
-  BarChart3,
   Calendar,
-  Clock
+  Clock,
+  Save,
+  RefreshCw,
+  CloudCheck
 } from 'lucide-react';
 
 const ROADMAP_DATA = [
@@ -67,10 +66,20 @@ export default function App() {
   });
 
   const [activeWeek, setActiveWeek] = useState(1);
+  const [saveStatus, setSaveStatus] = useState('saved'); // 'saved', 'saving', 'idle'
 
-  // Save progress to local storage
+  // Automatic saving with visual feedback
   useEffect(() => {
-    localStorage.setItem('nextjs-roadmap-progress', JSON.stringify(completedTasks));
+    if (Object.keys(completedTasks).length === 0 && !localStorage.getItem('nextjs-roadmap-progress')) return;
+
+    setSaveStatus('saving');
+    
+    const timer = setTimeout(() => {
+      localStorage.setItem('nextjs-roadmap-progress', JSON.stringify(completedTasks));
+      setSaveStatus('saved');
+    }, 600); // Simulate network/disk delay for visual feedback
+
+    return () => clearTimeout(timer);
   }, [completedTasks]);
 
   // Calculations
@@ -91,6 +100,15 @@ export default function App() {
     }));
   };
 
+  // Fixed toggle helper
+  const handleToggle = (dayId, taskIndex) => {
+    const taskId = `day-${dayId}-task-${taskIndex}`;
+    setCompletedTasks(prev => ({
+      ...prev,
+      [taskId]: !prev[taskId]
+    }));
+  };
+
   const isDayComplete = (day) => {
     return day.tasks.every((_, idx) => completedTasks[`day-${day.id}-task-${idx}`]);
   };
@@ -101,28 +119,40 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-20">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-24 md:pb-12">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="bg-black p-2 rounded-lg">
-              <Rocket className="text-white w-6 h-6" />
+              <Rocket className="text-white w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-bold text-xl tracking-tight">Next.js Masterclass</h1>
-              <p className="text-xs text-slate-500 uppercase tracking-widest font-semibold">21-Day Roadmap</p>
+              <h1 className="font-bold text-lg md:text-xl tracking-tight leading-none mb-1">Next.js Roadmap</h1>
+              <div className="flex items-center gap-2">
+                {saveStatus === 'saving' ? (
+                  <div className="flex items-center gap-1.5 text-[10px] text-indigo-500 font-bold uppercase tracking-wider">
+                    <RefreshCw className="w-3 h-3 animate-spin" />
+                    Autosaving...
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5 text-[10px] text-green-500 font-bold uppercase tracking-wider">
+                    <Save className="w-3 h-3" />
+                    All changes saved
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
           <div className="hidden md:flex items-center gap-8">
             <div className="flex flex-col items-end">
-              <span className="text-sm font-medium text-slate-600">Overall Progress</span>
-              <span className="text-2xl font-black text-indigo-600">{progressPercentage}%</span>
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-tight">Progress</span>
+              <span className="text-xl font-black text-indigo-600">{progressPercentage}%</span>
             </div>
-            <div className="w-48 h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+            <div className="w-40 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
               <div 
-                className="h-full bg-indigo-600 transition-all duration-700 ease-out" 
+                className="h-full bg-indigo-600 transition-all duration-1000 ease-out" 
                 style={{ width: `${progressPercentage}%` }}
               />
             </div>
@@ -133,61 +163,61 @@ export default function App() {
       <main className="max-w-6xl mx-auto px-4 py-8">
         {/* Statistics Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
             <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
               <Calendar className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm text-slate-500 font-medium">Timeline</p>
-              <p className="text-lg font-bold">21 Days Plan</p>
+              <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Timeline</p>
+              <p className="text-lg font-bold">21 Day Goal</p>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
             <div className="p-3 bg-green-50 text-green-600 rounded-xl">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm text-slate-500 font-medium">Tasks Done</p>
+              <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Completed</p>
               <p className="text-lg font-bold">{finishedTasksCount} / {totalTasks}</p>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
             <div className="p-3 bg-amber-50 text-amber-600 rounded-xl">
               <Trophy className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm text-slate-500 font-medium">Current Status</p>
+              <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Status</p>
               <p className="text-lg font-bold">
-                {progressPercentage === 100 ? "Master Achieved!" : progressPercentage > 50 ? "Deep Learning" : "Beginner Phase"}
+                {progressPercentage === 100 ? "Mastered" : progressPercentage > 60 ? "Pro Builder" : "Student"}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Week Selector Tabs */}
-        <div className="flex p-1 bg-slate-200 rounded-xl w-fit mb-8 overflow-hidden">
+        {/* Week Selector */}
+        <div className="flex gap-2 mb-8 overflow-x-auto pb-2 no-scrollbar">
           {ROADMAP_DATA.map((week) => (
             <button
               key={week.week}
               onClick={() => setActiveWeek(week.week)}
-              className={`px-6 py-2.5 rounded-lg text-sm font-bold transition-all ${
+              className={`whitespace-nowrap px-6 py-3 rounded-xl text-sm font-bold transition-all border-2 ${
                 activeWeek === week.week 
-                ? "bg-white text-indigo-600 shadow-sm" 
-                : "text-slate-600 hover:text-slate-800"
+                ? "bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-100 scale-105" 
+                : "bg-white border-transparent text-slate-500 hover:border-slate-200"
               }`}
             >
-              Week {week.week}
+              Week {week.week}: {week.title.split(' ')[0]}
             </button>
           ))}
         </div>
 
         {/* Week Content */}
-        <div className="space-y-8 animate-in fade-in duration-500">
-          <div className="mb-6">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="mb-8">
             <h2 className="text-3xl font-black text-slate-900 mb-2">
               {ROADMAP_DATA[activeWeek - 1].title}
             </h2>
-            <p className="text-slate-500 text-lg max-w-2xl">
+            <p className="text-slate-500 text-lg leading-relaxed max-w-2xl">
               {ROADMAP_DATA[activeWeek - 1].description}
             </p>
           </div>
@@ -200,30 +230,27 @@ export default function App() {
               return (
                 <div 
                   key={day.id} 
-                  className={`bg-white rounded-2xl border transition-all duration-300 overflow-hidden flex flex-col ${
+                  className={`group bg-white rounded-3xl border-2 transition-all duration-300 overflow-hidden flex flex-col ${
                     completed 
-                    ? "border-green-200 bg-green-50/20" 
-                    : "border-slate-200 shadow-sm hover:shadow-md"
+                    ? "border-green-500 shadow-xl shadow-green-50" 
+                    : "border-slate-100 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-50"
                   }`}
                 >
-                  <div className="p-5 flex-1">
-                    <div className="flex justify-between items-start mb-4">
-                      <span className={`text-[10px] uppercase tracking-widest font-black px-2 py-1 rounded-md ${
-                        completed ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"
+                  <div className="p-6 flex-1">
+                    <div className="flex justify-between items-start mb-5">
+                      <span className={`text-[10px] uppercase tracking-widest font-black px-3 py-1.5 rounded-full ${
+                        completed ? "bg-green-500 text-white" : "bg-slate-900 text-white"
                       }`}>
                         Day {day.id}
                       </span>
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400">
-                        <Clock className="w-3 h-3" />
-                        {done}/{total} Tasks
-                      </div>
+                      {completed && <CheckCircle2 className="w-5 h-5 text-green-500" />}
                     </div>
                     
-                    <h3 className="text-lg font-bold text-slate-900 mb-4 leading-tight">
+                    <h3 className="text-xl font-bold text-slate-900 mb-5 leading-tight group-hover:text-indigo-600 transition-colors">
                       {day.title}
                     </h3>
 
-                    <ul className="space-y-3">
+                    <ul className="space-y-4">
                       {day.tasks.map((task, idx) => {
                         const taskId = `day-${day.id}-task-${idx}`;
                         const isTaskDone = !!completedTasks[taskId];
@@ -231,11 +258,11 @@ export default function App() {
                         return (
                           <li 
                             key={idx}
-                            onClick={() => toggleTask(day.id, idx)}
-                            className="flex items-start gap-3 group cursor-pointer"
+                            onClick={() => handleToggle(day.id, idx)}
+                            className="flex items-start gap-3 cursor-pointer select-none group/task"
                           >
-                            <div className={`mt-0.5 transition-colors ${
-                              isTaskDone ? "text-green-500" : "text-slate-300 group-hover:text-indigo-400"
+                            <div className={`mt-0.5 shrink-0 transition-transform active:scale-90 ${
+                              isTaskDone ? "text-green-500" : "text-slate-200 group-hover/task:text-indigo-300"
                             }`}>
                               {isTaskDone ? (
                                 <CheckCircle2 className="w-5 h-5 fill-current bg-white rounded-full" />
@@ -243,8 +270,8 @@ export default function App() {
                                 <Circle className="w-5 h-5" />
                               )}
                             </div>
-                            <span className={`text-sm leading-snug transition-all ${
-                              isTaskDone ? "text-slate-400 line-through" : "text-slate-600"
+                            <span className={`text-sm font-medium transition-all ${
+                              isTaskDone ? "text-slate-400 line-through" : "text-slate-600 group-hover/task:text-slate-900"
                             }`}>
                               {task}
                             </span>
@@ -254,9 +281,13 @@ export default function App() {
                     </ul>
                   </div>
 
-                  <div className={`h-1.5 w-full bg-slate-100`}>
+                  <div className="px-6 py-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Day Progress</span>
+                    <span className="text-xs font-bold text-slate-700">{Math.round((done/total)*100)}%</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-slate-100">
                     <div 
-                      className={`h-full transition-all duration-500 ${
+                      className={`h-full transition-all duration-700 ${
                         completed ? "bg-green-500" : "bg-indigo-500"
                       }`}
                       style={{ width: `${(done / total) * 100}%` }}
@@ -269,32 +300,34 @@ export default function App() {
         </div>
       </main>
 
-      {/* Mobile Sticky Stats */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 flex items-center justify-between z-40">
-         <div className="flex items-center gap-4 flex-1">
+      {/* Mobile Sticky HUD */}
+      <div className="md:hidden fixed bottom-6 left-4 right-4 z-50">
+        <div className="bg-slate-900 text-white rounded-2xl p-4 shadow-2xl flex items-center justify-between border border-slate-700">
+          <div className="flex items-center gap-4 flex-1">
             <div className="flex-1">
-                <div className="flex justify-between text-[10px] font-bold uppercase mb-1">
-                    <span>Course Progress</span>
-                    <span>{progressPercentage}%</span>
-                </div>
-                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div 
-                        className="h-full bg-indigo-600 transition-all duration-700" 
-                        style={{ width: `${progressPercentage}%` }}
-                    />
-                </div>
+              <div className="flex justify-between text-[10px] font-black uppercase mb-1.5 tracking-wider text-slate-400">
+                <span>Total Course Completion</span>
+                <span className="text-indigo-400">{progressPercentage}%</span>
+              </div>
+              <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-indigo-500 transition-all duration-1000" 
+                  style={{ width: `${progressPercentage}%` }}
+                />
+              </div>
             </div>
             <button 
-                onClick={() => {
-                  if (confirm('Are you sure you want to reset all progress?')) {
-                    setCompletedTasks({});
-                  }
-                }}
-                className="text-xs font-bold text-red-500 bg-red-50 px-3 py-2 rounded-lg"
+              onClick={() => {
+                const confirmed = window.confirm('Reset all progress? This cannot be undone.');
+                if (confirmed) setCompletedTasks({});
+              }}
+              className="bg-red-500/10 hover:bg-red-500/20 text-red-400 p-2.5 rounded-xl transition-colors"
+              title="Reset Data"
             >
-                Reset
+              <RefreshCw className="w-4 h-4" />
             </button>
-         </div>
+          </div>
+        </div>
       </div>
     </div>
   );
